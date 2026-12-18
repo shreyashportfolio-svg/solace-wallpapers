@@ -1,0 +1,319 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'shreyashtope6@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string && data.uid == userId &&
+        data.displayName is string && data.displayName.size() <= 80 &&
+        data.themePreference in ['light', 'dark', 'system'] &&
+        isValidStringArray(data.preferredStyles, 12) &&
+        isValidStringArray(data.preferredColors, 12) &&
+        data.defaultDevicePreset is string && data.defaultDevicePreset.size() >= 1 && data.defaultDevicePreset.size() <= 48 &&
+        data.onboardingCompleted is bool &&
+        data.plan in ['free', 'plus'] &&
+        isValidStringArray(data.skippedIds, 50) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSavedWallpaper(data, userId, wallpaperId) {
+      return data.id is string && data.id == wallpaperId &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 48 &&
+        data.sourceType in ['ai-generated', 'curated-photo', 'procedural'] &&
+        data.creator is string && data.creator.size() >= 1 && data.creator.size() <= 80 &&
+        data.aspectRatio is string && data.aspectRatio.size() >= 3 && data.aspectRatio.size() <= 10 &&
+        data.nativeWidth is number && data.nativeWidth >= 100 && data.nativeWidth <= 10000 &&
+        data.nativeHeight is number && data.nativeHeight >= 100 && data.nativeHeight <= 10000 &&
+        data.affirmation is string && data.affirmation.size() <= 240 &&
+        data.subtext is string && data.subtext.size() <= 80 &&
+        data.showText is bool &&
+        data.fontChoice in ['serif', 'sans', 'mono'] &&
+        data.textPosition in ['upper', 'center', 'lower'] &&
+        (!('backdropUrl' in data) || (data.backdropUrl is string && data.backdropUrl.size() <= 500)) &&
+        isValidStringArray(data.collectionIds, 20) &&
+        data.paletteHex is string && data.paletteHex.size() >= 4 && data.paletteHex.size() <= 12 &&
+        (!('artRecipe' in data) || data.artRecipe is map) &&
+        (!('adjustments' in data) || data.adjustments is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserCollection(data, userId, collectionId) {
+      return data.id is string && data.id == collectionId &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.description is string && data.description.size() <= 180 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDownloadEntry(data, userId, downloadId) {
+      return data.id is string && data.id == downloadId &&
+        data.ownerId is string && data.ownerId == userId &&
+        isValidId(data.wallpaperId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 48 &&
+        data.sourceType in ['ai-generated', 'curated-photo', 'procedural'] &&
+        data.width is number && data.width >= 100 && data.width <= 10000 &&
+        data.height is number && data.height >= 100 && data.height <= 10000 &&
+        data.format in ['png', 'jpeg', 'webp'] &&
+        data.qualityTier in ['standard', 'high', 'original'] &&
+        data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 200000000 &&
+        data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 60 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCatalogWallpaper(data, wallpaperId) {
+      return data.id is string && data.id == wallpaperId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 48 &&
+        (!('collectionSlug' in data) || (data.collectionSlug is string && data.collectionSlug.size() <= 60)) &&
+        data.sourceType in ['ai-generated', 'curated-photo', 'procedural'] &&
+        data.creator is string && data.creator.size() >= 1 && data.creator.size() <= 80 &&
+        data.license is string && data.license.size() >= 1 && data.license.size() <= 120 &&
+        data.aspectRatio is string && data.aspectRatio.size() >= 3 && data.aspectRatio.size() <= 10 &&
+        data.nativeWidth is number && data.nativeWidth >= 100 && data.nativeWidth <= 10000 &&
+        data.nativeHeight is number && data.nativeHeight >= 100 && data.nativeHeight <= 10000 &&
+        (!('backdropUrl' in data) || (data.backdropUrl is string && data.backdropUrl.size() <= 500)) &&
+        data.affirmation is string && data.affirmation.size() <= 240 &&
+        data.subtext is string && data.subtext.size() <= 80 &&
+        isValidStringArray(data.tags, 10) &&
+        data.featured is bool &&
+        data.dailyFrame is bool &&
+        data.status in ['draft', 'published'] &&
+        (!('artRecipe' in data) || data.artRecipe is map) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Admins lookup (read self only; server/console managed)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list, write: if false;
+    }
+
+    // User profile & personalization preferences (PII-isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        incoming().keys().hasAll([
+          'uid', 'displayName', 'themePreference', 'preferredStyles',
+          'preferredColors', 'defaultDevicePreset', 'onboardingCompleted',
+          'plan', 'skippedIds', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'uid', 'displayName', 'themePreference', 'preferredStyles',
+          'preferredColors', 'defaultDevicePreset', 'onboardingCompleted',
+          'plan', 'skippedIds', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().plan == 'free' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedOwner(userId) &&
+            incoming().plan == existing().plan &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'themePreference', 'preferredStyles',
+              'preferredColors', 'defaultDevicePreset', 'onboardingCompleted',
+              'skippedIds', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // Saved wallpapers subcollection
+      match /savedWallpapers/{wallpaperId} {
+        allow get: if isValidId(userId) && isValidId(wallpaperId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(wallpaperId) &&
+          isVerifiedOwner(userId) &&
+          incoming().keys().hasAll([
+            'id', 'ownerId', 'title', 'category', 'sourceType', 'creator',
+            'aspectRatio', 'nativeWidth', 'nativeHeight', 'affirmation', 'subtext',
+            'showText', 'fontChoice', 'textPosition', 'collectionIds',
+            'paletteHex', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'id', 'ownerId', 'title', 'category', 'sourceType', 'creator',
+            'aspectRatio', 'nativeWidth', 'nativeHeight', 'affirmation', 'subtext',
+            'showText', 'fontChoice', 'textPosition', 'backdropUrl', 'collectionIds',
+            'paletteHex', 'artRecipe', 'adjustments', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSavedWallpaper(incoming(), userId, wallpaperId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidId(wallpaperId) &&
+          isValidSavedWallpaper(incoming(), userId, wallpaperId) &&
+          isVerifiedOwner(userId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'affirmation', 'subtext', 'showText', 'fontChoice',
+            'textPosition', 'collectionIds', 'adjustments', 'aspectRatio',
+            'nativeWidth', 'nativeHeight', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(wallpaperId) && isVerifiedOwner(userId);
+      }
+
+      // User collections subcollection
+      match /collections/{collectionId} {
+        allow get: if isValidId(userId) && isValidId(collectionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(collectionId) &&
+          isVerifiedOwner(userId) &&
+          incoming().keys().hasAll(['id', 'ownerId', 'name', 'description', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['id', 'ownerId', 'name', 'description', 'createdAt', 'updatedAt']) &&
+          isValidUserCollection(incoming(), userId, collectionId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidId(collectionId) &&
+          isValidUserCollection(incoming(), userId, collectionId) &&
+          isVerifiedOwner(userId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(collectionId) && isVerifiedOwner(userId);
+      }
+
+      // Download history subcollection (append-only or delete)
+      match /downloads/{downloadId} {
+        allow get: if isValidId(userId) && isValidId(downloadId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(downloadId) &&
+          isVerifiedOwner(userId) &&
+          incoming().keys().hasAll([
+            'id', 'ownerId', 'wallpaperId', 'title', 'category', 'sourceType',
+            'width', 'height', 'format', 'qualityTier', 'fileSizeBytes',
+            'deviceLabel', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'id', 'ownerId', 'wallpaperId', 'title', 'category', 'sourceType',
+            'width', 'height', 'format', 'qualityTier', 'fileSizeBytes',
+            'deviceLabel', 'createdAt'
+          ]) &&
+          isValidDownloadEntry(incoming(), userId, downloadId) &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(downloadId) && isVerifiedOwner(userId);
+      }
+    }
+
+    // CMS Catalog (published items public; admin-only management)
+    match /catalog/{wallpaperId} {
+      allow get: if isValidId(wallpaperId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isValidId(wallpaperId) &&
+        isAdmin() &&
+        incoming().keys().hasAll([
+          'id', 'title', 'description', 'category', 'sourceType', 'creator',
+          'license', 'aspectRatio', 'nativeWidth', 'nativeHeight', 'affirmation',
+          'subtext', 'tags', 'featured', 'dailyFrame', 'status', 'createdBy',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'title', 'description', 'category', 'collectionSlug', 'sourceType',
+          'creator', 'license', 'aspectRatio', 'nativeWidth', 'nativeHeight',
+          'backdropUrl', 'affirmation', 'subtext', 'tags', 'featured',
+          'dailyFrame', 'status', 'artRecipe', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCatalogWallpaper(incoming(), wallpaperId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(wallpaperId) &&
+        isValidCatalogWallpaper(incoming(), wallpaperId) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'category', 'collectionSlug', 'sourceType',
+          'creator', 'license', 'aspectRatio', 'nativeWidth', 'nativeHeight',
+          'backdropUrl', 'affirmation', 'subtext', 'tags', 'featured',
+          'dailyFrame', 'status', 'artRecipe', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(wallpaperId) && isAdmin();
+    }
+  }
+}

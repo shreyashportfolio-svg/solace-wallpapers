@@ -1,0 +1,6 @@
+{
+  "name": "Solace",
+  "description": "An AI-powered studio for creating positive, affirmative wallpapers tailored to your mood, style, and device.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

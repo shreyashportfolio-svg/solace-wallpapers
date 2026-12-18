@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences, onboarding selections, and aesthetic personalization profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "themePreference": { "type": "string", "enum": ["light", "dark", "system"] },
+        "preferredStyles": { "type": "array", "description": "Up to 12 aesthetic style slugs" },
+        "preferredColors": { "type": "array", "description": "Up to 12 color mood slugs" },
+        "defaultDevicePreset": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "onboardingCompleted": { "type": "boolean" },
+        "plan": { "type": "string", "enum": ["free", "plus"] },
+        "skippedIds": { "type": "array", "description": "Up to 50 skipped wallpaper IDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "themePreference",
+        "preferredStyles",
+        "preferredColors",
+        "defaultDevicePreset",
+        "onboardingCompleted",
+        "plan",
+        "skippedIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedWallpaper": {
+      "title": "SavedWallpaper",
+      "description": "A wallpaper favorited or created by a user, synced in Firestore without raw binary blobs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "sourceType": { "type": "string", "enum": ["ai-generated", "curated-photo", "procedural"] },
+        "creator": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "aspectRatio": { "type": "string", "minLength": 3, "maxLength": 10 },
+        "nativeWidth": { "type": "number" },
+        "nativeHeight": { "type": "number" },
+        "affirmation": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "subtext": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "showText": { "type": "boolean" },
+        "fontChoice": { "type": "string", "enum": ["serif", "sans", "mono"] },
+        "textPosition": { "type": "string", "enum": ["upper", "center", "lower"] },
+        "backdropUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "collectionIds": { "type": "array", "description": "Up to 20 user collection IDs" },
+        "paletteHex": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "artRecipe": { "type": "object" },
+        "adjustments": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "category",
+        "sourceType",
+        "creator",
+        "aspectRatio",
+        "nativeWidth",
+        "nativeHeight",
+        "affirmation",
+        "subtext",
+        "showText",
+        "fontChoice",
+        "textPosition",
+        "collectionIds",
+        "paletteHex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCollection": {
+      "title": "UserCollection",
+      "description": "Custom folder created by a user to organize saved wallpapers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "description", "createdAt", "updatedAt"]
+    },
+    "DownloadEntry": {
+      "title": "DownloadEntry",
+      "description": "Immutable download history log for a user's exported wallpapers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "wallpaperId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "sourceType": { "type": "string", "enum": ["ai-generated", "curated-photo", "procedural"] },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "format": { "type": "string", "enum": ["png", "jpeg", "webp"] },
+        "qualityTier": { "type": "string", "enum": ["standard", "high", "original"] },
+        "fileSizeBytes": { "type": "number" },
+        "deviceLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "wallpaperId",
+        "title",
+        "category",
+        "sourceType",
+        "width",
+        "height",
+        "format",
+        "qualityTier",
+        "fileSizeBytes",
+        "deviceLabel",
+        "createdAt"
+      ]
+    },
+    "CatalogWallpaper": {
+      "title": "CatalogWallpaper",
+      "description": "CMS-managed wallpaper published to the Solace discovery catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "collectionSlug": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "sourceType": { "type": "string", "enum": ["ai-generated", "curated-photo", "procedural"] },
+        "creator": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "license": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "aspectRatio": { "type": "string", "minLength": 3, "maxLength": 10 },
+        "nativeWidth": { "type": "number" },
+        "nativeHeight": { "type": "number" },
+        "backdropUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "affirmation": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "subtext": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "tags": { "type": "array", "description": "Up to 10 tags" },
+        "featured": { "type": "boolean" },
+        "dailyFrame": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "artRecipe": { "type": "object" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "sourceType",
+        "creator",
+        "license",
+        "aspectRatio",
+        "nativeWidth",
+        "nativeHeight",
+        "affirmation",
+        "subtext",
+        "tags",
+        "featured",
+        "dailyFrame",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and aesthetic personalization preferences."
+    },
+    "/users/{userId}/savedWallpapers/{wallpaperId}": {
+      "schema": { "$ref": "#/entities/SavedWallpaper" },
+      "description": "Owner-only saved and AI-created wallpaper entries."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/UserCollection" },
+      "description": "Owner-only custom collections/folders."
+    },
+    "/users/{userId}/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/DownloadEntry" },
+      "description": "Owner-only download history entries."
+    },
+    "/catalog/{wallpaperId}": {
+      "schema": { "$ref": "#/entities/CatalogWallpaper" },
+      "description": "CMS-managed wallpaper catalog (published items readable publicly; admin write only)."
+    }
+  }
+}
